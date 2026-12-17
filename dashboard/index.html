@@ -3,79 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#2ec8c0" />
+  <meta name="theme-color" content="#149c9c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Climate" />
   <title>Environment monitoring</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%232ec8c0'/%3E%3Cpath d='M32 14a8 8 0 0 1 8 8v8a10 10 0 1 1-16 0v-8a8 8 0 0 1 8-8z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23149c9c'/%3E%3Cpath d='M32 14a8 8 0 0 1 8 8v8a10 10 0 1 1-16 0v-8a8 8 0 0 1 8-8z' fill='white'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="shell">
-    <aside class="rail" aria-label="Sections">
-      <div class="avatar" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"/></svg>
-      </div>
+    <aside class="rail" aria-label="Navigation and live status">
       <nav class="rail-nav">
-        <button type="button" class="rail-btn active" data-jump="overview" aria-label="Overview">
+        <button type="button" class="rail-btn active" data-view="overview" aria-label="Overview">
           <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
         </button>
-        <button type="button" class="rail-btn" data-jump="trends" aria-label="Charts">
+        <button type="button" class="rail-btn" data-view="charts" aria-label="Charts">
           <svg viewBox="0 0 24 24"><path d="M4 16l5-5 3.5 3.2L19 8"/><path d="M15 8h4v4"/></svg>
         </button>
-        <button type="button" class="rail-btn" data-jump="records" aria-label="Records">
-          <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
+        <button type="button" class="rail-btn" data-view="records" aria-label="Records">
+          <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
         </button>
-        <button type="button" class="rail-btn" id="railAlerts" aria-label="Notifications">
+        <button type="button" class="rail-btn" data-view="alerts" aria-label="Notifications">
           <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 7 2.5 7 2.5 7H3.5S6 16 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+          <span class="badge" id="notifyBadge" hidden>0</span>
         </button>
       </nav>
-      <button type="button" class="rail-btn rail-hide" id="railHide" aria-label="Hide notifications" title="Hide notifications">
-        <svg viewBox="0 0 24 24" id="railHideIcon"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c5.5 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.6"/><path d="M6.1 6.7C3.6 8.6 2.5 12 2.5 12S6.5 18 12 18a9.8 9.8 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+
+      <div class="rail-info">
+        <b id="sideTemp">--</b>
+        <span id="sideHum">--%</span>
+        <p><i class="led" id="ledWifi"></i><span>Wi-Fi <b id="wifiState">—</b></span></p>
+        <p><i class="led" id="ledMqtt"></i><span>MQTT <b id="mqttState">—</b></span></p>
+        <p><i class="led" id="ledEsp"></i><span>ESP <b id="espState">—</b></span></p>
+      </div>
+
+      <button type="button" class="rail-btn rail-hide" id="hideBtn" aria-label="Hide notifications">
+        <svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c5.5 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.6"/><path d="M6.1 6.7C3.6 8.6 2.5 12 2.5 12S6.5 18 12 18a9.8 9.8 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
       </button>
     </aside>
 
     <div class="workspace">
       <header class="top">
-        <div>
-          <p class="eyebrow">RP-Kigali College · ESP32 · DHT11</p>
-          <h1>Environment monitoring</h1>
-        </div>
-        <div class="top-tools">
-          <time id="clock">--:--</time>
-          <button type="button" class="icon-btn" id="notifyBtn" aria-label="Show notifications">
-            <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 7 2.5 7 2.5 7H3.5S6 16 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-            <span class="badge" id="notifyBadge" hidden>0</span>
-          </button>
-          <button type="button" class="icon-btn" id="hideBtn" aria-label="Hide notifications" title="Hide notifications">
-            <svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c5.5 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.6"/><path d="M6.1 6.7C3.6 8.6 2.5 12 2.5 12S6.5 18 12 18a9.8 9.8 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-          </button>
-        </div>
-        <section class="notify" id="notifyPanel" hidden>
-          <div class="notify-head">
-            <strong>Notifications</strong>
-            <button type="button" id="hideAllBtn">Hide all</button>
-          </div>
-          <ul id="notifyList">
-            <li class="empty">No notifications yet.</li>
-          </ul>
-        </section>
+        <h1 id="pageTitle">Overview</h1>
+        <time id="clock">--:--:--</time>
       </header>
 
       <p class="banner" id="banner" hidden>
         <span id="bannerText"></span>
-        <button type="button" id="bannerHide" aria-label="Hide this notification">
+        <button type="button" id="bannerHide" aria-label="Hide notification">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </p>
 
-      <main class="board" id="overview">
+      <section class="view" id="view-overview">
         <article class="card temp-card">
           <div class="card-label">
             <svg viewBox="0 0 24 24"><path d="M14 13.5V5a2 2 0 1 0-4 0v8.5a4 4 0 1 0 4 0z"/></svg>
@@ -84,14 +70,14 @@
           <div class="hero-row">
             <div>
               <div class="figure"><b id="temp">--.-</b><small>°C</small></div>
-              <p class="delta" id="delta">Waiting for a reading</p>
+              <p class="delta" id="delta">—</p>
             </div>
             <canvas id="spark" width="140" height="64" aria-hidden="true"></canvas>
           </div>
-          <p class="meta" id="updated">Last update —</p>
+          <p class="meta" id="updated">—</p>
         </article>
 
-        <article class="card hum-card">
+        <article class="card">
           <div class="card-label">
             <svg viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg>
             Humidity
@@ -99,119 +85,86 @@
           <div class="donut" id="humDonut" style="--p: 0">
             <div><b id="hum">--</b><small>%</small></div>
           </div>
-          <p class="meta" id="humMeta">Relative humidity</p>
         </article>
 
-        <article class="card cal-card">
-          <div class="card-head">
-            <div class="card-label">
-              <svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 8h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>
-              <span id="monthLabel">Month</span>
-            </div>
-          </div>
-          <div class="weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-          <div class="days" id="calendar"></div>
-        </article>
-
-        <article class="card stat-card">
-          <div class="split-stat">
-            <div>
-              <span>Minimum</span>
-              <strong id="minTemp">--</strong>
-              <canvas id="sparkMin" width="120" height="36" aria-hidden="true"></canvas>
-            </div>
-            <div>
-              <span>Maximum</span>
-              <strong id="maxTemp">--</strong>
-              <canvas id="sparkMax" width="120" height="36" aria-hidden="true"></canvas>
-            </div>
-          </div>
-          <p class="meta" id="avgMeta">Average appears after the first samples</p>
-        </article>
-
-        <article class="card condition-card">
+        <article class="card">
           <div class="card-label">
-            <svg viewBox="0 0 24 24"><path d="M12 3l8 14H4z"/><path d="M12 10v4M12 16.5h.01"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M12 3l8 14H4z"/></svg>
             Condition
           </div>
           <div class="donut condition" id="condDonut" style="--p: 0">
             <div><b id="condition">--</b></div>
           </div>
-          <p class="meta" id="condMeta">Safe range is 30°C and below</p>
         </article>
 
-        <article class="card chart-card" id="trends">
+        <article class="card stat-card">
+          <div class="split-stat">
+            <div>
+              <span>Min</span>
+              <strong id="minTemp">--</strong>
+            </div>
+            <div>
+              <span>Max</span>
+              <strong id="maxTemp">--</strong>
+            </div>
+            <div>
+              <span>Avg</span>
+              <strong id="avgTemp">--</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-charts" hidden>
+        <article class="card">
           <div class="card-head">
             <div class="card-label">
               <svg viewBox="0 0 24 24"><path d="M4 16l5-5 3.5 3.2L19 8"/><path d="M15 8h4v4"/></svg>
-              Live trend
+              Trend
             </div>
             <div class="legend">
-              <span><i class="dot purple"></i>Temperature</span>
-              <span><i class="dot orange"></i>Humidity</span>
+              <span><i class="dot purple"></i>°C</span>
+              <span><i class="dot orange"></i>%</span>
               <em id="livePill">Live</em>
             </div>
           </div>
-          <canvas id="chart" aria-label="Temperature and humidity chart"></canvas>
+          <canvas id="chart" aria-label="Temperature and humidity"></canvas>
         </article>
-
-        <article class="card link-card">
+        <article class="card">
           <div class="card-label">
-            <svg viewBox="0 0 24 24"><path d="M12 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/><path d="M7.8 16.2a6 6 0 0 1 8.4 0M5 13.4a10 10 0 0 1 14 0"/></svg>
-            Connection
+            <svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>
+            Recent
           </div>
-          <ul class="links" id="links">
-            <li><span class="led" id="ledCloud"></span><div><b>Dashboard</b><small id="cloudState">Connecting</small></div></li>
-            <li><span class="led" id="ledEsp"></span><div><b>ESP32</b><small id="espState">Waiting</small></div></li>
-            <li><span class="led" id="ledWifi"></span><div><b>Wi-Fi</b><small id="wifiState">—</small></div></li>
-            <li><span class="led" id="ledMqtt"></span><div><b>MQTT</b><small id="mqttState">—</small></div></li>
-          </ul>
-          <p class="meta" id="phoneHint"></p>
+          <canvas id="bars" aria-label="Recent temperature"></canvas>
         </article>
+      </section>
 
-        <article class="card bars-card">
-          <div class="card-head">
-            <div class="card-label">
-              <svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>
-              Recent temperature
-            </div>
-          </div>
-          <canvas id="bars" aria-label="Recent temperature bars"></canvas>
+      <section class="view" id="view-records" hidden>
+        <article class="card">
+          <div class="card-label"><span id="monthLabel">Month</span></div>
+          <div class="weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+          <div class="days" id="calendar"></div>
         </article>
-
-        <article class="card records-card" id="records">
+        <article class="card">
           <div class="card-head">
-            <div class="card-label">
-              <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
-              Records
-            </div>
-            <span id="recordCount">0 saved</span>
+            <div class="card-label">Records</div>
+            <span id="recordCount">0</span>
           </div>
           <ul class="records" id="recordList"></ul>
         </article>
-      </main>
+      </section>
+
+      <section class="view" id="view-alerts" hidden>
+        <article class="card">
+          <div class="card-head">
+            <div class="card-label">Notifications</div>
+            <button type="button" id="hideAllBtn" aria-label="Hide notifications">Hide</button>
+          </div>
+          <ul class="records" id="notifyList"></ul>
+        </article>
+      </section>
     </div>
   </div>
-
-  <nav class="tabbar" aria-label="Phone sections">
-    <button type="button" class="active" data-jump="overview">
-      <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
-      Home
-    </button>
-    <button type="button" data-jump="trends">
-      <svg viewBox="0 0 24 24"><path d="M4 16l5-5 3.5 3.2L19 8"/><path d="M15 8h4v4"/></svg>
-      Charts
-    </button>
-    <button type="button" data-jump="records">
-      <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg>
-      Records
-    </button>
-    <button type="button" id="tabAlerts">
-      <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 7 2.5 7 2.5 7H3.5S6 16 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-      Alerts
-    </button>
-  </nav>
-
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script src="app.js"></script>
 </body>

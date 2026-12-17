@@ -5,14 +5,12 @@ const ALERT_KEY = "dht-alerts-v3";
 const HIDE_KEY = "dht-alerts-hidden";
 const OFFLINE_MS = 20000;
 
+const TITLES = { overview: "Overview", charts: "Charts", records: "Records", alerts: "Notifications" };
+
 const els = {
   clock: document.getElementById("clock"),
-  notifyBtn: document.getElementById("notifyBtn"),
+  pageTitle: document.getElementById("pageTitle"),
   hideBtn: document.getElementById("hideBtn"),
-  railHide: document.getElementById("railHide"),
-  railAlerts: document.getElementById("railAlerts"),
-  tabAlerts: document.getElementById("tabAlerts"),
-  notifyPanel: document.getElementById("notifyPanel"),
   notifyList: document.getElementById("notifyList"),
   notifyBadge: document.getElementById("notifyBadge"),
   hideAllBtn: document.getElementById("hideAllBtn"),
@@ -20,34 +18,29 @@ const els = {
   bannerText: document.getElementById("bannerText"),
   bannerHide: document.getElementById("bannerHide"),
   temp: document.getElementById("temp"),
+  sideTemp: document.getElementById("sideTemp"),
   delta: document.getElementById("delta"),
   updated: document.getElementById("updated"),
   hum: document.getElementById("hum"),
+  sideHum: document.getElementById("sideHum"),
   humDonut: document.getElementById("humDonut"),
-  humMeta: document.getElementById("humMeta"),
   monthLabel: document.getElementById("monthLabel"),
   calendar: document.getElementById("calendar"),
   minTemp: document.getElementById("minTemp"),
   maxTemp: document.getElementById("maxTemp"),
-  avgMeta: document.getElementById("avgMeta"),
+  avgTemp: document.getElementById("avgTemp"),
   condition: document.getElementById("condition"),
   condDonut: document.getElementById("condDonut"),
-  condMeta: document.getElementById("condMeta"),
   livePill: document.getElementById("livePill"),
-  cloudState: document.getElementById("cloudState"),
   espState: document.getElementById("espState"),
   wifiState: document.getElementById("wifiState"),
   mqttState: document.getElementById("mqttState"),
-  ledCloud: document.getElementById("ledCloud"),
   ledEsp: document.getElementById("ledEsp"),
   ledWifi: document.getElementById("ledWifi"),
   ledMqtt: document.getElementById("ledMqtt"),
-  phoneHint: document.getElementById("phoneHint"),
   recordCount: document.getElementById("recordCount"),
   records: document.getElementById("recordList"),
   spark: document.getElementById("spark"),
-  sparkMin: document.getElementById("sparkMin"),
-  sparkMax: document.getElementById("sparkMax"),
   chart: document.getElementById("chart"),
   bars: document.getElementById("bars"),
 };
@@ -172,8 +165,8 @@ function ingest(sample) {
 
   if (!hasReading) {
     if (String(sample.status || "").toUpperCase().includes("ERROR")) {
-      pushAlert("ERROR", "DHT11 reading failed on the ESP32.");
-      showBanner("SENSOR ERROR — check the DHT11 wiring.", "critical");
+      pushAlert("ERROR", "Sensor error");
+      showBanner("Sensor error", "critical");
     }
     renderStatus();
     return;
@@ -200,15 +193,10 @@ function ingest(sample) {
   state.history = state.history.slice(0, 240);
 
   if (state.lastLevel && state.lastLevel !== level.level) {
-    pushAlert(level.level, `${level.label} temperature ${temp.toFixed(1)}°C`);
+    pushAlert(level.level, `${level.label} ${temp.toFixed(1)}°C`);
   }
   if (!state.alertsHidden && !state.bannerDismissed && level.level !== "NORMAL") {
-    showBanner(
-      level.level === "CRITICAL"
-        ? `CRITICAL — temperature is ${temp.toFixed(1)}°C`
-        : `WARNING — temperature is ${temp.toFixed(1)}°C`,
-      level.kind === "warn" ? "" : "critical"
-    );
+    showBanner(`${temp.toFixed(1)}°C`, level.kind === "warn" ? "" : "critical");
   } else if (level.level === "NORMAL") {
     els.banner.hidden = true;
   }
@@ -230,18 +218,17 @@ function showBanner(text, kind) {
 function renderStatus() {
   const online = state.lastSeen && Date.now() - state.lastSeen < OFFLINE_MS;
   const age = state.lastSeen ? Math.max(0, Math.round((Date.now() - state.lastSeen) / 1000)) : null;
-  setLed(els.ledCloud, state.cloud === "connected" ? "ok" : state.cloud === "connecting" ? "warn" : "bad");
-  els.cloudState.textContent = state.cloud === "connected" ? "Broker connected" : state.cloud;
   setLed(els.ledEsp, online ? "ok" : state.lastSeen ? "bad" : "warn");
-  els.espState.textContent = online ? `Online · ${age}s ago` : state.lastSeen ? `Offline · ${age}s ago` : "Waiting";
-  setLed(els.ledWifi, state.wifi === "connected" ? "ok" : "warn");
-  els.wifiState.textContent = state.wifi;
-  setLed(els.ledMqtt, state.mqttDevice === "connected" ? "ok" : "warn");
-  els.mqttState.textContent = state.mqttDevice;
-  els.livePill.textContent = online ? "Live" : "Waiting";
+  els.espState.textContent = online ? "on" : state.lastSeen ? "off" : "—";
+  setLed(els.ledWifi, state.wifi === "connected" ? "ok" : state.wifi === "disconnected" ? "bad" : online ? "ok" : "warn");
+  els.wifiState.textContent = state.wifi === "connected" ? "on" : state.wifi === "disconnected" ? "off" : online ? "on" : "—";
+  setLed(els.ledMqtt, state.cloud === "connected" ? "ok" : state.cloud === "connecting" ? "warn" : "bad");
+  els.mqttState.textContent = state.cloud === "connected" ? "on" : state.cloud === "connecting" ? "…" : "off";
+  els.livePill.textContent = online ? "Live" : "—";
+  if (age === 0) els.livePill.textContent = "Live";
   if (state.lastSeen && !online && state.lastLevel !== "OFFLINE") {
     state.lastLevel = "OFFLINE";
-    pushAlert("OFFLINE", "No new DHT11 data from the ESP32.");
+    pushAlert("OFFLINE", "Offline");
   }
 }
 
@@ -251,24 +238,20 @@ function renderReadings() {
   if (!latest) return;
   const level = classify(latest.temperature);
   els.temp.textContent = latest.temperature.toFixed(1);
+  els.sideTemp.textContent = latest.temperature.toFixed(1) + "°";
   els.hum.textContent = latest.humidity.toFixed(0);
+  els.sideHum.textContent = latest.humidity.toFixed(0) + "%";
   els.humDonut.style.setProperty("--p", String(Math.max(0, Math.min(100, latest.humidity))));
-  els.humMeta.textContent = latest.humidity >= 70 ? "Air is humid" : latest.humidity <= 35 ? "Air is dry" : "Comfortable humidity";
   els.condition.textContent = level.label;
   els.condDonut.style.setProperty("--p", String(level.pct));
-  els.condDonut.style.setProperty("--ring", level.kind === "bad" ? "#ff6d6d" : level.kind === "warn" ? "#f0b429" : "#3cbe86");
-  els.condMeta.textContent = level.level === "CRITICAL"
-    ? "Above 35°C"
-    : level.level === "WARNING"
-      ? "Between 30°C and 35°C"
-      : "At or below 30°C";
-  els.updated.textContent = `Last update ${latest.label}`;
+  els.condDonut.style.setProperty("--ring", level.kind === "bad" ? "#f06464" : level.kind === "warn" ? "#e2a93b" : "#2fbf7a");
+  els.updated.textContent = latest.label;
 
   if (previous) {
     const change = latest.temperature - previous.temperature;
     els.delta.className = "delta " + (change > 0.05 ? "up" : change < -0.05 ? "down" : "");
     const arrow = change > 0.05 ? "↑" : change < -0.05 ? "↓" : "→";
-    els.delta.textContent = `${arrow} ${Math.abs(change).toFixed(1)}°C since the previous sample`;
+    els.delta.textContent = `${arrow} ${Math.abs(change).toFixed(1)}°C`;
   } else {
     els.delta.className = "delta";
     els.delta.textContent = level.label;
@@ -278,18 +261,16 @@ function renderReadings() {
   const avg = temps.reduce((sum, value) => sum + value, 0) / temps.length;
   els.minTemp.textContent = Math.min(...temps).toFixed(1) + "°C";
   els.maxTemp.textContent = Math.max(...temps).toFixed(1) + "°C";
-  els.avgMeta.textContent = `Average ${avg.toFixed(1)}°C · ${state.history.length} samples`;
+  els.avgTemp.textContent = avg.toFixed(1) + "°C";
 }
 
 function renderRecords() {
   const rows = state.selectedDay
     ? state.history.filter((item) => item.day === state.selectedDay)
     : state.history.slice(0, 16);
-  els.recordCount.textContent = state.selectedDay
-    ? `${rows.length} on ${state.selectedDay}`
-    : `${state.history.length} saved`;
+  els.recordCount.textContent = String(rows.length);
   if (!rows.length) {
-    els.records.innerHTML = '<li class="empty">No records for this day yet.</li>';
+    els.records.innerHTML = '<li class="empty">—</li>';
     return;
   }
   els.records.innerHTML = rows.slice(0, 20).map((item) => {
@@ -332,12 +313,10 @@ function renderAlerts() {
   const items = visibleAlerts();
   els.notifyBadge.hidden = state.alertsHidden || items.length === 0;
   els.notifyBadge.textContent = String(items.length);
-  document.querySelectorAll("#hideBtn, #railHide").forEach((button) => {
-    button.classList.toggle("active", state.alertsHidden);
-    button.setAttribute("aria-label", state.alertsHidden ? "Show notifications" : "Hide notifications");
-  });
-  if (!items.length) {
-    els.notifyList.innerHTML = '<li class="empty">No notifications yet.</li>';
+  els.hideBtn.classList.toggle("active", state.alertsHidden);
+  els.hideBtn.setAttribute("aria-label", state.alertsHidden ? "Show notifications" : "Hide notifications");
+  if (state.alertsHidden || !items.length) {
+    els.notifyList.innerHTML = '<li class="empty">—</li>';
     return;
   }
   els.notifyList.innerHTML = items.slice(0, 12).map((item) => `<li>
@@ -432,12 +411,7 @@ function drawChart() {
     ctx.lineTo(width - 8, y);
     ctx.stroke();
   }
-  if (rows.length < 2) {
-    ctx.fillStyle = "#8ea0ae";
-    ctx.font = "700 15px Nunito, sans-serif";
-    ctx.fillText("The chart fills as readings arrive.", 12, height / 2);
-    return;
-  }
+  if (rows.length < 2) return;
   strokeCurve(ctx, seriesPoints(rows.map((row) => row.humidity), width, height, 16), "#f0a04b", 3);
   strokeCurve(ctx, seriesPoints(rows.map((row) => row.temperature), width, height, 16), "#7b6cff", 3);
 }
@@ -468,11 +442,22 @@ function drawBars() {
 
 function drawAll() {
   const temps = state.history.slice(0, 18).reverse().map((item) => item.temperature);
-  drawSpark(els.spark, temps, "#7b6cff");
-  drawSpark(els.sparkMin, temps, "#2ec8c0");
-  drawSpark(els.sparkMax, temps, "#f0a04b");
-  drawChart();
-  drawBars();
+  drawSpark(els.spark, temps, "#6d63f6");
+  if (!document.getElementById("view-charts").hidden) {
+    drawChart();
+    drawBars();
+  }
+}
+
+function showView(name) {
+  document.querySelectorAll(".view").forEach((view) => {
+    view.hidden = view.id !== "view-" + name;
+  });
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.view === name);
+  });
+  els.pageTitle.textContent = TITLES[name] || "Overview";
+  requestAnimationFrame(drawAll);
 }
 
 function render() {
@@ -484,32 +469,16 @@ function render() {
   drawAll();
 }
 
-function togglePanel(force) {
-  if (state.alertsHidden && force !== false) {
-    state.alertsHidden = false;
-    save();
-    renderAlerts();
-  }
-  const open = force === undefined ? els.notifyPanel.hidden : !force;
-  els.notifyPanel.hidden = !open ? false : true;
-  if (force === true) els.notifyPanel.hidden = false;
-  if (force === false) els.notifyPanel.hidden = true;
-}
-
 function hideNotifications(hidden) {
   state.alertsHidden = hidden;
   if (hidden) {
-    els.notifyPanel.hidden = true;
     els.banner.hidden = true;
     state.bannerDismissed = state.lastLevel || "hidden";
   } else if (state.history[0]) {
     state.bannerDismissed = "";
     const level = classify(state.history[0].temperature);
     if (level.level !== "NORMAL") {
-      showBanner(
-        `${level.label.toUpperCase()} — ${state.history[0].temperature.toFixed(1)}°C`,
-        level.kind === "warn" ? "" : "critical"
-      );
+      showBanner(`${state.history[0].temperature.toFixed(1)}°C`, level.kind === "warn" ? "" : "critical");
     }
   }
   save();
@@ -544,7 +513,7 @@ function handleMessage(topic, payload) {
 
 function connectMqtt() {
   if (typeof mqtt === "undefined") {
-    state.cloud = "mqtt library missing";
+    state.cloud = "offline";
     renderStatus();
     return;
   }
@@ -614,44 +583,11 @@ async function pollNodeRed() {
   }
 }
 
-async function loadPhoneHint() {
-  try {
-    const response = await fetch("/api/host", { cache: "no-store" });
-    if (!response.ok) return;
-    const data = await response.json();
-    const here = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-    els.phoneHint.textContent = here
-      ? `On your phone, open ${data.url}`
-      : "This phone is reading the same live dashboard.";
-  } catch {
-    els.phoneHint.textContent = "Hosted dashboard reads the MQTT broker directly.";
-  }
-}
-
-function jumpTo(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  document.querySelectorAll("[data-jump]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.jump === id);
-  });
-}
-
-document.querySelectorAll("[data-jump]").forEach((button) => {
-  button.addEventListener("click", () => jumpTo(button.dataset.jump));
+document.querySelectorAll("[data-view]").forEach((button) => {
+  button.addEventListener("click", () => showView(button.dataset.view));
 });
 
-function openAlerts() {
-  hideNotifications(false);
-  togglePanel(true);
-}
-
-els.notifyBtn.addEventListener("click", () => {
-  if (els.notifyPanel.hidden) openAlerts();
-  else togglePanel(false);
-});
-els.railAlerts.addEventListener("click", openAlerts);
-els.tabAlerts.addEventListener("click", openAlerts);
 els.hideBtn.addEventListener("click", () => hideNotifications(!state.alertsHidden));
-els.railHide.addEventListener("click", () => hideNotifications(!state.alertsHidden));
 els.hideAllBtn.addEventListener("click", () => {
   state.alerts.forEach((item) => { item.hidden = true; });
   hideNotifications(true);
@@ -674,7 +610,6 @@ els.calendar.addEventListener("click", (event) => {
   state.selectedDay = state.selectedDay === button.dataset.day ? "" : button.dataset.day;
   renderCalendar();
   renderRecords();
-  jumpTo("records");
 });
 
 window.addEventListener("resize", drawAll);
@@ -685,8 +620,8 @@ setInterval(() => {
 }, 1000);
 
 if (state.alertsHidden) els.banner.hidden = true;
+showView("overview");
 render();
 connectMqtt();
 pollNodeRed();
-loadPhoneHint();
 setInterval(pollNodeRed, 4000);
