@@ -1,0 +1,288 @@
+#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// ========== WIFI SETTINGS ==========
+const char* WIFI_SSID = "YOUR_WIFI_NAME";
+const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
+
+// ========== MQTT SETTINGS ==========
+// Same broker and topics the Node-RED dashboard already subscribes to.
+const char* MQTT_SERVER = "broker.emqx.io";
+const int MQTT_PORT = 1883;
+
+const char* DATA_TOPIC = "rpcollege/esp32/data";
+const char* STATUS_TOPIC = "rpcollege/esp32/status";
+const char* LEGACY_TOPIC = "rp-kigali/esp32/environment";
+
+const char* CLIENT_ID = "rp-kigali-esp32-001";
+
+// ========== DHT11 SETTINGS ==========
+#define DHT_PIN 27
+#define DHT_TYPE DHT11
+
+DHT dht(DHT_PIN, DHT_TYPE);
+
+// ========== LED PINS ==========
+#define GREEN_LED 14
+#define YELLOW_LED 13
+#define RED_LED 12
+
+// ========== LCD SETTINGS ==========
+// Change 0x27 to 0x3F if your LCD uses that address.
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+WiFiClient espClient;
+PubSubClient mqtt(espClient);
+
+unsigned long previousRead = 0;
+unsigned long previousWiFiAttempt = 0;
+unsigned long previousMQTTAttempt = 0;
+unsigned long wifiBusyUntil = 0;
+
+const unsigned long READ_INTERVAL = 5000;
+const unsigned long WIFI_RETRY_MS = 20000;
+const unsigned long MQTT_RETRY_MS = 5000;
+
+float temperature = 0;
+float humidity = 0;
+String systemStatus = "STARTING";
+bool wifiBeginIssued = false;
+
+void updateLEDs(float temp) {
+  digitalWrite(GREEN_LED, LOW);
+  digitalWrite(YELLOW_LED, LOW);
+  digitalWrite(RED_LED, LOW);
+
+  if (temp <= 30.0) {
+    digitalWrite(GREEN_LED, HIGH);
+    systemStatus = "NORMAL";
+  } else if (temp <= 35.0) {
+    digitalWrite(YELLOW_LED, HIGH);
+    systemStatus = "WARNING";
+  } else {
+    digitalWrite(RED_LED, HIGH);
+    systemStatus = "CRITICAL";
+  }
+}
+
+void displayLCD(float temp, float hum) {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("T:");
+  lcd.print(temp, 1);
+  lcd.print((char)223);
+  lcd.print("C H:");
+  lcd.print(hum, 0);
+  lcd.print("%");
+
+  lcd.setCursor(0, 1);
+  lcd.print("STATUS: ");
+  lcd.print(systemStatus);
+}
+
+// Call WiFi.begin only after the previous attempt is stopped.
+// Repeating begin() while STA is still connecting prints:
+//   E wifi:sta is connecting, cannot set config
+void connectWiFi() {
+  if (WiFi.status() == WL_CONNECTED) {
+    return;
+  }
+
+  unsigned long now = millis();
+  if (wifiBeginIssued && (now - previousWiFiAttempt < WIFI_RETRY_MS)) {
+    return;
+  }
+
+  previousWiFiAttempt = now;
+  wifiBeginIssued = true;
+  wifiBusyUntil = now + 2000;
+
+  Serial.println("Connecting to WiFi...");
+
+  WiFi.disconnect(true, false);
+  delay(100);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void connectMQTT() {
+  if (WiFi.status() != WL_CONNECTED || mqtt.connected()) {
+    return;
+  }
+
+  if (millis() - previousMQTTAttempt < MQTT_RETRY_MS) {
+    return;
+  }
+  previousMQTTAttempt = millis();
+
+  Serial.println("Connecting to MQTT...");
+
+  if (mqtt.connect(CLIENT_ID, STATUS_TOPIC, 0, true, "offline")) {
+    Serial.println("MQTT connected!");
+    mqtt.publish(STATUS_TOPIC, "online", true);
+  } else {
+    Serial.print("MQTT connection failed. State: ");
+    Serial.println(mqtt.state());
+  }
+}
+
+bool publishJson(const char* topic, const char* payload) {
+  if (!mqtt.connected()) {
+    return false;
+  }
+  return mqtt.publish(topic, payload, false);
+}
+
+void publishData() {
+  if (!mqtt.connected()) {
+    return;
+  }
+
+  bool wifiOk = WiFi.status() == WL_CONNECTED;
+  char payload[220];
+
+  snprintf(
+    payload,
+    sizeof(payload),
+    "{\"device\":\"ESP32\",\"temperature\":%.1f,\"humidity\":%.1f,\"wifi\":\"%s\",\"mqtt\":\"connected\",\"status\":\"%s\"}",
+    temperature,
+    humidity,
+    wifiOk ? "connected" : "disconnected",
+    systemStatus.c_str()
+  );
+
+  bool okData = publishJson(DATA_TOPIC, payload);
+  publishJson(LEGACY_TOPIC, payload);
+  publishJson(STATUS_TOPIC, payload);
+
+  if (okData) {
+    Serial.println("MQTT data published:");
+    Serial.println(payload);
+  } else {
+    Serial.println("MQTT publishing failed!");
+  }
+}
+
+bool sampleDht(float &t, float &h) {
+  t = dht.readTemperature();
+  h = dht.readHumidity();
+  if (!isnan(t) && !isnan(h)) {
+    return true;
+  }
+
+  // DHT11 needs about 1 second between real samples.
+  delay(1100);
+  t = dht.readTemperature();
+  h = dht.readHumidity();
+  return !isnan(t) && !isnan(h);
+}
+
+void readSensor() {
+  if (millis() < wifiBusyUntil) {
+    Serial.println("Skip DHT11 read while WiFi restarts");
+    return;
+  }
+
+  float newTemperature = NAN;
+  float newHumidity = NAN;
+
+  if (!sampleDht(newTemperature, newHumidity)) {
+    Serial.println("ERROR: DHT11 reading failed!");
+    Serial.println("Check DATA on GPIO 27, VCC, and GND. A DHT11 module often needs 5V on VCC.");
+
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("SENSOR ERROR");
+    lcd.setCursor(0, 1);
+    lcd.print("Check DHT11");
+
+    digitalWrite(GREEN_LED, LOW);
+    digitalWrite(YELLOW_LED, LOW);
+    digitalWrite(RED_LED, LOW);
+    systemStatus = "SENSOR_ERROR";
+
+    if (mqtt.connected()) {
+      bool wifiOk = WiFi.status() == WL_CONNECTED;
+      char payload[160];
+      snprintf(
+        payload,
+        sizeof(payload),
+        "{\"device\":\"ESP32\",\"wifi\":\"%s\",\"mqtt\":\"connected\",\"status\":\"SENSOR_ERROR\"}",
+        wifiOk ? "connected" : "disconnected"
+      );
+      mqtt.publish(STATUS_TOPIC, payload, false);
+    }
+    return;
+  }
+
+  temperature = newTemperature;
+  humidity = newHumidity;
+
+  updateLEDs(temperature);
+  displayLCD(temperature, humidity);
+
+  Serial.println("------------------------");
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" C");
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println(" %");
+  Serial.print("System status: ");
+  Serial.println(systemStatus);
+
+  publishData();
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(YELLOW_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  digitalWrite(GREEN_LED, LOW);
+  digitalWrite(YELLOW_LED, LOW);
+  digitalWrite(RED_LED, LOW);
+
+  Wire.begin(21, 22);
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("RP KIGALI");
+  lcd.setCursor(0, 1);
+  lcd.print("IoT MONITORING");
+
+  dht.begin();
+
+  mqtt.setServer(MQTT_SERVER, MQTT_PORT);
+  mqtt.setBufferSize(256);
+
+  // DHT11 is not valid for about 2 seconds after power-up.
+  delay(2000);
+
+  lcd.clear();
+  lcd.print("Starting System");
+  Serial.println("ESP32 IoT System Started");
+  Serial.println("Dashboard reads Node-RED at http://127.0.0.1:1880/api/reading");
+
+  connectWiFi();
+}
+
+void loop() {
+  connectWiFi();
+  connectMQTT();
+
+  if (mqtt.connected()) {
+    mqtt.loop();
+  }
+
+  if (millis() - previousRead >= READ_INTERVAL) {
+    previousRead = millis();
+    readSensor();
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Environment monitoring",
+  "short_name": "Climate",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e5f7f5",
+  "theme_color": "#2ec8c0",
+  "orientation": "portrait"
+}

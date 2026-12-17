@@ -1,0 +1,7 @@
+{
+  "name": "environment-monitoring",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/copy-public.js"
+  }
+}
