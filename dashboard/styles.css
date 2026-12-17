@@ -37,7 +37,7 @@ svg {
 .shell { display: flex; min-height: 100dvh; }
 
 .rail {
-  width: 86px;
+  width: 96px;
   flex: none;
   position: sticky;
   top: 0;
@@ -46,65 +46,78 @@ svg {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: calc(10px + var(--safe-top)) 8px calc(10px + var(--safe-bottom));
+  gap: 10px;
+  padding: calc(12px + var(--safe-top)) 10px calc(12px + var(--safe-bottom));
   background: linear-gradient(180deg, #3fd0c8, #149c9c);
   color: white;
 }
 
-.rail-nav { display: grid; gap: 8px; }
+.rail-nav { display: grid; gap: 6px; width: 100%; justify-items: center; }
 .rail-btn {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border: 0;
   border-radius: 16px;
   background: transparent;
   color: white;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   position: relative;
   cursor: pointer;
+  font-weight: 800;
 }
+.rail-btn span { display: none; }
 .rail-btn.active, .rail-hide.active { background: white; color: var(--teal); }
-.rail-hide { margin-top: 8px; }
 
 .rail-info {
   margin-top: auto;
   width: 100%;
-  text-align: center;
+  padding: 10px 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
 }
-.rail-info b {
+.rail-read { text-align: center; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.28); }
+.rail-read b {
   display: block;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   letter-spacing: -0.03em;
   line-height: 1;
 }
-.rail-info > span {
+.rail-read span {
   display: block;
-  margin: 2px 0 8px;
+  margin-top: 3px;
   font-size: 0.78rem;
   font-weight: 800;
-  opacity: 0.9;
+  opacity: 0.92;
 }
-.rail-info p {
-  margin: 0;
-  display: flex;
+.rail-status {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.rail-status li {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  grid-template-areas: "dot name" "dot value";
+  column-gap: 6px;
+  row-gap: 0;
   align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  padding: 0 4px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  line-height: 1.45;
 }
-.rail-info p b { font-size: 0.68rem; font-weight: 800; }
+.rail-status span { grid-area: name; font-size: 0.68rem; font-weight: 800; }
+.rail-status b { grid-area: value; font-size: 0.64rem; font-weight: 700; opacity: 0.9; }
+.rail-hide { margin-top: 0; }
 
 .led {
+  grid-area: dot;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.45);
-  flex: none;
+  justify-self: center;
   font-style: normal;
 }
 .led.ok { background: #d8ffe9; box-shadow: 0 0 0 3px rgba(216, 255, 233, 0.25); }
@@ -113,8 +126,8 @@ svg {
 
 .badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: -4px;
+  right: -4px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -140,6 +153,21 @@ svg {
   gap: 8px;
   margin-bottom: 12px;
 }
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.notify-btn {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: white;
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.notify-btn.active { background: var(--teal); color: white; }
 h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
 #clock { color: var(--muted); font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
 
@@ -302,7 +330,31 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
 .empty { color: var(--muted); }
 
 @media (min-width: 860px) {
-  .rail { width: 112px; border-radius: 0 28px 28px 0; }
+  .rail {
+    width: 220px;
+    align-items: stretch;
+    padding-left: 14px;
+    padding-right: 14px;
+    border-radius: 0 28px 28px 0;
+  }
+  .rail-nav { justify-items: stretch; gap: 4px; }
+  .rail-btn {
+    width: 100%;
+    height: 48px;
+    justify-content: flex-start;
+    padding: 0 12px;
+    border-radius: 14px;
+  }
+  .rail-btn span { display: inline; font-size: 0.98rem; }
+  .rail-read { display: flex; align-items: baseline; justify-content: space-between; text-align: left; }
+  .rail-read b { font-size: 1.7rem; }
+  .rail-read span { margin: 0; font-size: 1rem; }
+  .rail-status li {
+    grid-template-columns: 10px 1fr auto;
+    grid-template-areas: "dot name value";
+    padding: 4px 0;
+  }
+  .rail-status span, .rail-status b { font-size: 0.86rem; }
   .workspace { padding: 22px 22px 28px; }
   h1 { font-size: 1.7rem; }
   #view-overview {
@@ -311,6 +363,4 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
   .stat-card { grid-column: 1 / -1; }
   #view-charts { grid-template-columns: 1.4fr 0.8fr; align-items: start; }
   #view-records { grid-template-columns: 0.9fr 1.1fr; align-items: start; }
-  .rail-info b { font-size: 1.35rem; }
-  .rail-info p { font-size: 0.72rem; }
 }

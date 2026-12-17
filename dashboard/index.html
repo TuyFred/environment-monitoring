@@ -22,36 +22,46 @@
       <nav class="rail-nav">
         <button type="button" class="rail-btn active" data-view="overview" aria-label="Overview">
           <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
         </button>
         <button type="button" class="rail-btn" data-view="charts" aria-label="Charts">
           <svg viewBox="0 0 24 24"><path d="M4 16l5-5 3.5 3.2L19 8"/><path d="M15 8h4v4"/></svg>
+          <span>Charts</span>
         </button>
         <button type="button" class="rail-btn" data-view="records" aria-label="Records">
           <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
-        </button>
-        <button type="button" class="rail-btn" data-view="alerts" aria-label="Notifications">
-          <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 7 2.5 7 2.5 7H3.5S6 16 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-          <span class="badge" id="notifyBadge" hidden>0</span>
+          <span>Records</span>
         </button>
       </nav>
 
       <div class="rail-info">
-        <b id="sideTemp">--</b>
-        <span id="sideHum">--%</span>
-        <p><i class="led" id="ledWifi"></i><span>Wi-Fi <b id="wifiState">—</b></span></p>
-        <p><i class="led" id="ledMqtt"></i><span>MQTT <b id="mqttState">—</b></span></p>
-        <p><i class="led" id="ledEsp"></i><span>ESP <b id="espState">—</b></span></p>
+        <div class="rail-read">
+          <b id="sideTemp">--</b>
+          <span id="sideHum">--%</span>
+        </div>
+        <ul class="rail-status">
+          <li><i class="led" id="ledWifi"></i><span>Wi-Fi</span><b id="wifiState">—</b></li>
+          <li><i class="led" id="ledMqtt"></i><span>MQTT</span><b id="mqttState">—</b></li>
+          <li><i class="led" id="ledEsp"></i><span>ESP</span><b id="espState">—</b></li>
+        </ul>
       </div>
 
       <button type="button" class="rail-btn rail-hide" id="hideBtn" aria-label="Hide notifications">
         <svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c5.5 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.6"/><path d="M6.1 6.7C3.6 8.6 2.5 12 2.5 12S6.5 18 12 18a9.8 9.8 0 0 0 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        <span>Hide</span>
       </button>
     </aside>
 
     <div class="workspace">
       <header class="top">
         <h1 id="pageTitle">Overview</h1>
-        <time id="clock">--:--:--</time>
+        <div class="top-actions">
+          <time id="clock">--:--:--</time>
+          <button type="button" class="notify-btn" data-view="alerts" aria-label="Notifications">
+            <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 7 2.5 7 2.5 7H3.5S6 16 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+            <span class="badge" id="notifyBadge" hidden>0</span>
+          </button>
+        </div>
       </header>
 
       <p class="banner" id="banner" hidden>
