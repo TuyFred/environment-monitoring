@@ -151,13 +151,19 @@
 
       <section class="view" id="view-records" hidden>
         <article class="card">
-          <div class="card-label"><span id="monthLabel">Month</span></div>
+          <div class="cal-bar">
+            <button type="button" id="monthPrev" aria-label="Previous month">‹</button>
+            <select id="monthSelect" aria-label="Month"></select>
+            <select id="yearSelect" aria-label="Year"></select>
+            <button type="button" id="monthNext" aria-label="Next month">›</button>
+          </div>
+          <input type="date" id="datePick" aria-label="Choose a date" />
           <div class="weekdays"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
           <div class="days" id="calendar"></div>
         </article>
         <article class="card">
           <div class="card-head">
-            <div class="card-label">Records</div>
+            <div class="card-label" id="recordTitle">Records</div>
             <span id="recordCount">0</span>
           </div>
           <ul class="records" id="recordList"></ul>

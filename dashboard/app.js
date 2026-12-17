@@ -24,7 +24,10 @@ const els = {
   hum: document.getElementById("hum"),
   sideHum: document.getElementById("sideHum"),
   humDonut: document.getElementById("humDonut"),
-  monthLabel: document.getElementById("monthLabel"),
+  monthSelect: document.getElementById("monthSelect"),
+  yearSelect: document.getElementById("yearSelect"),
+  datePick: document.getElementById("datePick"),
+  recordTitle: document.getElementById("recordTitle"),
   calendar: document.getElementById("calendar"),
   minTemp: document.getElementById("minTemp"),
   maxTemp: document.getElementById("maxTemp"),
@@ -264,16 +267,25 @@ function renderReadings() {
   els.avgTemp.textContent = avg.toFixed(1) + "°C";
 }
 
+function monthPrefix() {
+  return `${monthCursor.year}-${String(monthCursor.month).padStart(2, "0")}`;
+}
+
 function renderRecords() {
-  const rows = state.selectedDay
-    ? state.history.filter((item) => item.day === state.selectedDay)
-    : state.history.slice(0, 16);
+  const rows = state.history.filter((item) => {
+    if (state.selectedDay) return item.day === state.selectedDay;
+    return String(item.day || "").startsWith(monthPrefix());
+  });
+  const titleDate = state.selectedDay
+    ? state.selectedDay.split("-").reverse().join("/")
+    : new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(Date.UTC(monthCursor.year, monthCursor.month - 1, 1)));
+  els.recordTitle.textContent = titleDate;
   els.recordCount.textContent = String(rows.length);
   if (!rows.length) {
     els.records.innerHTML = '<li class="empty">—</li>';
     return;
   }
-  els.records.innerHTML = rows.slice(0, 20).map((item) => {
+  els.records.innerHTML = rows.map((item) => {
     const kind = item.level === "CRITICAL" ? "bad" : item.level === "WARNING" ? "warn" : "";
     return `<li>
       <div>
@@ -285,11 +297,37 @@ function renderRecords() {
   }).join("");
 }
 
+function setMonth(year, month, day) {
+  let nextYear = year;
+  let nextMonth = month;
+  while (nextMonth < 1) {
+    nextMonth += 12;
+    nextYear -= 1;
+  }
+  while (nextMonth > 12) {
+    nextMonth -= 12;
+    nextYear += 1;
+  }
+  monthCursor = { ...monthCursor, year: nextYear, month: nextMonth };
+  const prefix = `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
+  if (day !== undefined) state.selectedDay = day;
+  else if (state.selectedDay && !state.selectedDay.startsWith(prefix)) state.selectedDay = "";
+  renderCalendar();
+  renderRecords();
+}
+
 function renderCalendar() {
   const year = monthCursor.year;
   const month = monthCursor.month;
-  const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, 1)));
-  els.monthLabel.textContent = label;
+  if (![...els.yearSelect.options].some((option) => Number(option.value) === year)) {
+    const option = document.createElement("option");
+    option.value = String(year);
+    option.textContent = String(year);
+    els.yearSelect.append(option);
+  }
+  els.monthSelect.value = String(month);
+  els.yearSelect.value = String(year);
+  els.datePick.value = state.selectedDay || "";
   const first = new Date(Date.UTC(year, month - 1, 1));
   const start = (first.getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -611,6 +649,40 @@ els.calendar.addEventListener("click", (event) => {
   renderCalendar();
   renderRecords();
 });
+document.getElementById("monthPrev").addEventListener("click", () => {
+  setMonth(monthCursor.year, monthCursor.month - 1);
+});
+document.getElementById("monthNext").addEventListener("click", () => {
+  setMonth(monthCursor.year, monthCursor.month + 1);
+});
+els.monthSelect.addEventListener("change", () => {
+  setMonth(monthCursor.year, Number(els.monthSelect.value));
+});
+els.yearSelect.addEventListener("change", () => {
+  setMonth(Number(els.yearSelect.value), monthCursor.month);
+});
+els.datePick.addEventListener("change", () => {
+  const value = els.datePick.value;
+  if (!value) {
+    state.selectedDay = "";
+    renderCalendar();
+    renderRecords();
+    return;
+  }
+  const [year, month] = value.split("-").map(Number);
+  setMonth(year, month, value);
+});
+
+const monthNames = Array.from({ length: 12 }, (_, index) => (
+  new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date(Date.UTC(2024, index, 1)))
+));
+els.monthSelect.innerHTML = monthNames.map((name, index) => `<option value="${index + 1}">${name}</option>`).join("");
+for (let year = monthCursor.year - 12; year <= monthCursor.year + 2; year += 1) {
+  const option = document.createElement("option");
+  option.value = String(year);
+  option.textContent = String(year);
+  els.yearSelect.append(option);
+}
 
 window.addEventListener("resize", drawAll);
 els.clock.textContent = kigaliClock();

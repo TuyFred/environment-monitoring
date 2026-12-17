@@ -279,6 +279,30 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
   padding: 4px 8px;
 }
 
+.cal-bar { display: flex; align-items: center; gap: 6px; }
+.cal-bar button {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 12px;
+  background: #f3f7f8;
+  color: var(--brown);
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cal-bar select, #datePick {
+  border: 0;
+  background: #f3f7f8;
+  color: var(--text);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+  padding: 8px 8px;
+}
+.cal-bar select { flex: 1; min-width: 0; }
+#datePick { width: 100%; margin-top: 8px; }
 .weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
 .weekdays { margin-top: 10px; color: var(--muted); font-size: 0.72rem; font-weight: 800; }
 .days { gap: 4px; margin-top: 6px; }
