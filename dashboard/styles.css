@@ -4,6 +4,7 @@
   --muted: #7f97a3;
   --line: #e5eef2;
   --teal: #149c9c;
+  --brown: #6b3f24;
   --purple: #6d63f6;
   --orange: #f0a04b;
   --green: #2fbf7a;
@@ -48,7 +49,7 @@ svg {
   align-items: center;
   gap: 10px;
   padding: calc(12px + var(--safe-top)) 10px calc(12px + var(--safe-bottom));
-  background: linear-gradient(180deg, #3fd0c8, #149c9c);
+  background: linear-gradient(180deg, #c4895a, #6b3f24);
   color: white;
 }
 
@@ -69,7 +70,7 @@ svg {
   font-weight: 800;
 }
 .rail-btn span { display: none; }
-.rail-btn.active, .rail-hide.active { background: white; color: var(--teal); }
+.rail-btn.active, .rail-hide.active { background: white; color: var(--brown); }
 
 .rail-info {
   margin-top: auto;
@@ -251,6 +252,12 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
 }
 .condition { background: conic-gradient(var(--ring, var(--green)) calc(var(--p) * 1%), #e7eef2 0); }
 .condition b { font-size: 1rem; letter-spacing: 0; }
+.condition.ok { --ring: var(--green); }
+.condition.ok b { color: #1d8a58; }
+.condition.warn { --ring: var(--amber); }
+.condition.warn b { color: #9a7420; }
+.condition.bad { --ring: var(--red); }
+.condition.bad b { color: var(--red); }
 
 .split-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .split-stat span { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 800; }
@@ -309,7 +316,7 @@ h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.03em; }
   color: #1d8a58;
 }
 .tag.warn { background: #fff4d8; color: #9a7420; }
-.tag.bad { background: #ffe4e4; color: #c44545; }
+.tag.bad { background: var(--red); color: white; }
 .records button {
   border: 0;
   width: 36px;

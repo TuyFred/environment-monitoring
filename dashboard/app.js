@@ -243,8 +243,8 @@ function renderReadings() {
   els.sideHum.textContent = latest.humidity.toFixed(0) + "%";
   els.humDonut.style.setProperty("--p", String(Math.max(0, Math.min(100, latest.humidity))));
   els.condition.textContent = level.label;
+  els.condDonut.className = "donut condition " + level.kind;
   els.condDonut.style.setProperty("--p", String(level.pct));
-  els.condDonut.style.setProperty("--ring", level.kind === "bad" ? "#f06464" : level.kind === "warn" ? "#e2a93b" : "#2fbf7a");
   els.updated.textContent = latest.label;
 
   if (previous) {
